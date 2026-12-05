@@ -882,10 +882,10 @@ function useSkill(s){
  const L=G.L,weak=MONS[L.mon].weak;
  G.busy=1;G.cutin={h,t:0,go:()=>skillFx(h,L,weak)};Audio_.voice('voice_skill'+h);if(HEROES[h].snd)setTimeout(()=>Audio_.play(HEROES[h].snd,.9),1400);
 }
-/* ===== 隱藏大招：3／4／5 位夥伴大招同時集滿 → ×1.8／×2.3／×3 ===== */
-const TRIO_MUL=1.8;
-/* 3 位：合體奧義 ×1.8；4 位：四神合擊 ×2.3；5 位：五星終極奧義 ×3 */
-const COMBO={3:{m:1.8,n:'合體奧義',i:'✨'},4:{m:2.3,n:'四神合擊',i:'🔥'},5:{m:3,n:'五星終極奧義',i:'🌟'}};
+/* ===== 隱藏大招：3／4／5 位夥伴大招同時集滿 → ×3／×4／×5 ===== */
+const TRIO_MUL=3;
+/* 3 位：合體奧義 ×3；4 位：四神合擊 ×4；5 位：五星終極奧義 ×5 */
+const COMBO={3:{m:3,n:'合體奧義',i:'✨'},4:{m:4,n:'四神合擊',i:'🔥'},5:{m:5,n:'五星終極奧義',i:'🌟'}};
 function trioSlots(){if(!G||!G.party)return[];const r=[];for(let s=0;s<G.party.length;s++)if(G.gauge[s]>=G.need[s])r.push(s);return r.length>=3?r.slice(0,5):[]}
 function comboOf(n){return COMBO[Math.min(5,n)]||COMBO[3]}
 function trioBtn(){const n=trioSlots().length;return{x:18,y:SHOOT.y-40,w:n>=5?330:n===4?280:250,h:60}}
@@ -1470,7 +1470,7 @@ const BATTLE_BGMS=['bgm_battle','bgm_xmas','bgm_xmas2','bgm_xmas3','bgm_pop1','b
 let lastBgm='',pendBgm='';function pickBgm(no){let k;do{k=BATTLE_BGMS[Math.floor(Math.random()*BATTLE_BGMS.length)]}while(k===no&&BATTLE_BGMS.length>1);return k}
 function nextBattleBgm(){/* 一般關卡隨機挑一首，不跟上一首重複（大王/小王關用 bgm_boss）；同時先準備好下一首 */const k=pendBgm&&pendBgm!==lastBgm?pendBgm:pickBgm(lastBgm);lastBgm=k;bgmTurn++;pendBgm=pickBgm(k);Audio_.keep=pendBgm;setTimeout(()=>Audio_.load(pendBgm),8000);return k}
 function newTips(L){SAVE.seen=SAVE.seen||{};const q=[];const add=(k,t)=>{if(!SAVE.seen[k]){SAVE.seen[k]=1;q.push(t)}};
- if(L.goal==='rescue')add('rescue','🐾 救援關：把小動物周圍的泡泡消光，或讓牠掉下來就能救出！');if(L.goal==='limit')add('limit','🫧 限步關：泡泡數量有限，用完前打倒魔物！');if(L.ice)add('ice','❄️ 冰凍泡泡：第一次只會打破冰，要再消一次！');if(L.chain)add('chain','⛓️ 鎖鏈泡泡：消掉旁邊的泡泡就會解鎖');if(L.energy)add('energy','⚡ 金光能量泡泡：消掉幫全隊補大招！');if(L.i>=1||L.w>0)add('trio','✨ 隱藏技：3 位大招都集滿，就能發動「合體奧義」傷害 ×'+TRIO_MUL+'！');if((SAVE.party||[]).length>=4)add('trio45','🔥 大絕招：4 位大招同時集滿＝四神合擊 ×2.3，5 位＝五星終極奧義 ×3！');
+ if(L.goal==='rescue')add('rescue','🐾 救援關：把小動物周圍的泡泡消光，或讓牠掉下來就能救出！');if(L.goal==='limit')add('limit','🫧 限步關：泡泡數量有限，用完前打倒魔物！');if(L.ice)add('ice','❄️ 冰凍泡泡：第一次只會打破冰，要再消一次！');if(L.chain)add('chain','⛓️ 鎖鏈泡泡：消掉旁邊的泡泡就會解鎖');if(L.energy)add('energy','⚡ 金光能量泡泡：消掉幫全隊補大招！');if(L.i>=1||L.w>0)add('trio','✨ 隱藏技：3 位大招都集滿，就能發動「合體奧義」傷害 ×'+TRIO_MUL+'！');if((SAVE.party||[]).length>=4)add('trio45','🔥 大絕招：4 位大招同時集滿＝四神合擊 ×4，5 位＝五星終極奧義 ×5！');
  if(q.length){save();q.forEach((t,i)=>setTimeout(()=>{if(G&&G.state==='play')tip(t)},1200+i*3200))}}
 function startLevel(i){const ks=levelImgs(i);if(ks.every(k=>ok(IMG[k])))return startLevelNow(i);const ld=$('loading');ld.style.display='flex';$('ldBar').style.width='0%';let n=0;
  const go=()=>{if(go.d)return;go.d=1;ld.style.display='none';startLevelNow(i)};Promise.all(ks.map(k=>wantImg(k).then(()=>{n++;$('ldBar').style.width=(n/ks.length*100)+'%'}))).then(go);setTimeout(go,4000)}
