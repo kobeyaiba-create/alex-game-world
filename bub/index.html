@@ -367,6 +367,8 @@ if(!SAVE.v2){SAVE.v2=1;SAVE.stars={};SAVE.unlocked=Math.min(SAVE.unlocked||0,4);
 // 舊存檔：已經玩過的人，起始三位維持原本的狐狸、黑貓、弓手
 if(!SAVE.starters&&!SAVE.pickAgain&&(SAVE.unlocked>0||Object.keys(SAVE.cleared||{}).length))SAVE.starters=[0,1,2];
 function save(){try{localStorage.setItem('bwh_save',JSON.stringify(SAVE))}catch(e){}}
+/* 新手禮 5000 金幣：新玩家一進來就送；舊玩家沒領過的補送（每份存檔只送一次） */
+if(!SAVE.gift5000){SAVE.gift5000=1;SAVE.gold=(SAVE.gold||0)+5000;save();setTimeout(()=>{try{tip('🎁 新手禮物：送你 5000 金幣！')}catch(e){}},1800)}
 function totalStars(){return Object.values(SAVE.stars).reduce((a,b)=>a+b,0)}
 
 /* ================= 畫布 ================= */
@@ -1561,7 +1563,7 @@ $('bQuit').onclick=()=>{$('mPause').classList.remove('on');G=null;goMap()};
 $('bStart').onclick=()=>{Audio_.init();if(!SAVE.starters)openStarter();else goMap()};
 $('bReset').onclick=()=>{Audio_.init();$('mReset').classList.add('on')};
 $('bResetNo').onclick=()=>$('mReset').classList.remove('on');
-$('bResetYes').onclick=()=>{SAVE={stars:{},unlocked:0,gold:0,up:{},cleared:{},v2:1,tut:SAVE.tut,tutSkill:SAVE.tutSkill};save();$('mReset').classList.remove('on');tip('存檔已重置');setTimeout(openStarter,400)};
+$('bResetYes').onclick=()=>{SAVE={stars:{},unlocked:0,gold:0,up:{},cleared:{},v2:1,tut:SAVE.tut,tutSkill:SAVE.tutSkill,gift5000:1};save();$('mReset').classList.remove('on');tip('存檔已重置');setTimeout(openStarter,400)};
 $('bHelp').onclick=()=>{Audio_.init();$('mHelp').classList.add('on')};
 $('bHelpOk').onclick=()=>$('mHelp').classList.remove('on');
 $('bMapBack').onclick=goTitle;$('bParty').onclick=()=>openParty();$('bUp').onclick=openUp;$('bUpOk').onclick=()=>{$('mUp').classList.remove('on');buildMap()};
