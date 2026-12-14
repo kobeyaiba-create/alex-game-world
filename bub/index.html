@@ -353,7 +353,11 @@ const UPS=[
  {k:'a1',name:'黑貓魔導 冰之力',icon:'❄',desc:l=>'冰攻擊 ×'+(1+l*.1).toFixed(1),max:50,base:50},
  {k:'a2',name:'弓手 雷之力',icon:'⚡',desc:l=>'雷攻擊 ×'+(1+l*.1).toFixed(1),max:50,base:50},
  {k:'heal',name:'治癒之葉',icon:'🍀',desc:l=>'綠泡泡回血 ×'+(1+l*.15).toFixed(2),max:30,base:35},
- {k:'charge',name:'魔力充能',icon:'✨',desc:l=>'大招能量需求 -'+(l*3)+'%',max:15,base:80}];
+ {k:'charge',name:'魔力充能',icon:'✨',desc:l=>'大招能量需求 -'+(l*3)+'%',max:15,base:80},
+ {k:'guard',name:'集氣護盾',icon:'🛡',desc:l=>l?'開戰 '+guardTurns(l)+' 回合不被消集氣':'未開啟',max:30,base:120}];
+/* 集氣護盾：Lv1＝10 回合，之後每升 2 級 +1 回合（回合＝發射次數） */
+function guardTurns(l){return l>0?10+Math.floor((l-1)/2):0}
+function guardLeft(){return G?Math.max(0,guardTurns(upLv('guard'))-(G.shots||0)):0}
 function getUps(){const base=UPS.filter(u=>!/^a\d$/.test(u.k));const out=[base[0]];
  for(let id=0;id<HEROES.length;id++){if(!owned(id))continue;const e=HEROES[id].c;out.push({k:'a'+id,name:hName(id)+' '+ELEM[e]+'之力',icon:EICON[e],desc:l=>ELEM[e]+'攻擊 ×'+(1+l*.1).toFixed(1),max:50,base:50})}
  return out.concat(base.slice(1))}
@@ -368,7 +372,8 @@ if(!SAVE.v2){SAVE.v2=1;SAVE.stars={};SAVE.unlocked=Math.min(SAVE.unlocked||0,4);
 if(!SAVE.starters&&!SAVE.pickAgain&&(SAVE.unlocked>0||Object.keys(SAVE.cleared||{}).length))SAVE.starters=[0,1,2];
 function save(){try{localStorage.setItem('bwh_save',JSON.stringify(SAVE))}catch(e){}}
 /* 新手禮 5000 金幣：新玩家一進來就送；舊玩家沒領過的補送（每份存檔只送一次） */
-if(!SAVE.gift5000){SAVE.gift5000=1;SAVE.gold=(SAVE.gold||0)+5000;save();setTimeout(()=>{try{tip('🎁 新手禮物：送你 5000 金幣！')}catch(e){}},1800)}
+{let g=0;if(!SAVE.gift5000){SAVE.gift5000=1;g+=5000}if(!SAVE.gift5000b){SAVE.gift5000b=1;g+=5000}/* 第二波加碼 5000 */
+ if(g){SAVE.gold=(SAVE.gold||0)+g;save();setTimeout(()=>{try{tip('🎁 禮物：送你 '+g+' 金幣！')}catch(e){}},1800)}}
 function totalStars(){return Object.values(SAVE.stars).reduce((a,b)=>a+b,0)}
 
 /* ================= 畫布 ================= */
@@ -800,14 +805,14 @@ function bossEffect(type,A,pw,fx){const L=G.L;let m=1,msg=null;
 
   case 'rock':fx('b_rock',CX,1060,640*pw,0,.7,1,.05);fx('b_ring',CX,1080,820*pw,0,.7,1,.1);addBubbles(A.big?3:2,.8);msg='岩石砸進了轉盤！';break;
   case 'ice':[120,360,600].forEach((x,i)=>fx('b_ice',x,1090,340*pw,0,.75,1,i*.06));fx('b_ring',CX,1080,760*pw,0,.6,1,.1);
-   {const h=Math.floor(Math.random()*G.party.length);G.gauge[h]=Math.max(0,G.gauge[h]-G.need[h]*.5*pw);G.iceFlash=.6;msg=hName(G.party[h])+'的能量被凍結了！'}break;
+   if(guardLeft()>0){msg='🛡 集氣護盾擋下了冰凍！'}else{const h=Math.floor(Math.random()*G.party.length);G.gauge[h]=Math.max(0,G.gauge[h]-G.need[h]*.5*pw);G.iceFlash=.6;msg=hName(G.party[h])+'的能量被凍結了！'}break;
   case 'breath':fx('b_breath',CX,700,760*pw,0,.8,0,0);fx('b_ring',CX,1080,880*pw,0,.7,1,.15);m=1.35;G.fFlash=.8;msg='闇炎灼燒！傷害加重！';break;
   case 'sand':fx('v_sand',CX,CY,820*pw,0,1,1,0);fx('b_ring',CX,1080,700*pw,0,.6,1,.1);morphBubbles(A.big?14:8,b=>b.c=Math.floor(Math.random()*L.colors));msg='沙暴打亂了泡泡顏色！';break;
   case 'lava':[200,360,520].forEach((x,i)=>fx('v_lava',x,900,380*pw,0,.8,1,i*.08));morphBubbles(A.big?5:3,b=>b.c=-1);G.fFlash=.6;msg='熔岩把泡泡燒成了石頭！';break;
   case 'whirl':fx('v_whirl',CX,CY,900*pw,0,1.1,1,0);G.av+=(Math.random()<.5?-1:1)*(A.big?5:3);G.iceFlash=.4;msg='漩渦把轉盤捲得飛快！';break;
   case 'wind':fx('v_tornado',CX,CY,820*pw,0,1,1,0);addBubbles(A.big?7:4,.2);msg='狂風吹來更多泡泡！';break;
-  case 'curse':fx('v_curse',CX,1020,620*pw,0,.9,1,0);for(let h=0;h<G.party.length;h++)G.gauge[h]=Math.max(0,G.gauge[h]-G.need[h]*.3*pw);
-   {const heal=Math.round(G.mmax*(A.big?.05:.03));G.mhp=Math.min(G.mmax,G.mhp+heal);G.mshow=G.mhp;floatTxt(CX,200,'+'+heal,'#c58bff',52)}msg='詛咒吸走了能量，魔物回復了！';break;
+  case 'curse':fx('v_curse',CX,1020,620*pw,0,.9,1,0);const gd=guardLeft()>0;if(!gd)for(let h=0;h<G.party.length;h++)G.gauge[h]=Math.max(0,G.gauge[h]-G.need[h]*.3*pw);
+   {const heal=Math.round(G.mmax*(A.big?.05:.03));G.mhp=Math.min(G.mmax,G.mhp+heal);G.mshow=G.mhp;floatTxt(CX,200,'+'+heal,'#c58bff',52)}msg=gd?'🛡 集氣護盾擋下了詛咒！（魔物仍回復）':'詛咒吸走了能量，魔物回復了！';break;
   case 'crystal':fx('v_crystal',CX,CY,820*pw,0,.9,1,0);morphBubbles(A.big?6:3,b=>b.c=-1);msg='泡泡被水晶化了！';break;
   case 'meteor':[[150,880],[360,950],[570,880]].forEach(([x,y],i)=>fx('v_meteor',x-80,y-160,380*pw,0,.7,1,i*.15));fx('v_holy',CX,1050,700*pw,0,.9,1,.3);
    m=1.2;if(A.big){const others=['sand','lava','whirl','curse','crystal'];const o=others[Math.floor(Math.random()*others.length)];const r2=bossEffect(o,A,.7,fx);msg='混沌隕星！'+r2[1]}if(!msg)msg='混沌隕星墜落！';break;
@@ -1093,7 +1098,7 @@ function drawStatus(){
   cx.save();cx.globalAlpha=a;const y=560;const g=cx.createLinearGradient(0,y-46,0,y+46);g.addColorStop(0,'rgba(255,200,0,0)');g.addColorStop(.5,'rgba(255,140,0,.85)');g.addColorStop(1,'rgba(255,200,0,0)');cx.fillStyle=g;cx.fillRect(0,y-46,W,92);
   cx.textAlign='center';cx.font='900 40px "Zen Maru Gothic"';cx.lineWidth=8;cx.strokeStyle='#5a1a00';const tx='★ '+hName(id)+' 大招準備完成！';cx.strokeText(tx,x,y+4);cx.fillStyle='#fff8c8';cx.fillText(tx,x,y+4);
   cx.font='900 24px "Zen Maru Gothic"';cx.lineWidth=6;cx.strokeText('點角色發動「'+HEROES[id].skill+'」',x,y+38);cx.fillStyle='#ffe96b';cx.fillText('點角色發動「'+HEROES[id].skill+'」',x,y+38);cx.restore()}}
- const st=[];if(G.buff>0)st.push(['🎤×2 剩',G.buff,'#ff7ab0']);if(G.summon>0)st.push(['🦊 式神 剩',G.summon,'#7fd0ff']);if(G.decoy)st.push(['🦊 替身','',"#bfe9ff"]);if(G.lock>0)st.push(['🌀 鎖定 剩',G.lock,'#c58bff']);if(G.shield)st.push(['❄ 冰盾','','#9ff0ff']);if(G.reflect)st.push(['🪞 反射','','#bfe9ff']);if(G.poison>0)st.push(['☠ 中毒 剩',G.poison,'#d68bff']);if(G.bombQ>0||G.cur===10)st.push(['💣 炸彈','','#ff9a4a']);if(G.guts)st.push(['🌱 不死','','#7dff9b']);if(G.regen>0)st.push(['💚 回血 剩',G.regen,'#7dff9b']);
+ const st=[];{const gl=guardLeft();if(gl>0)st.push(['🛡 護盾 剩',gl,'#ffd35a'])}if(G.buff>0)st.push(['🎤×2 剩',G.buff,'#ff7ab0']);if(G.summon>0)st.push(['🦊 式神 剩',G.summon,'#7fd0ff']);if(G.decoy)st.push(['🦊 替身','',"#bfe9ff"]);if(G.lock>0)st.push(['🌀 鎖定 剩',G.lock,'#c58bff']);if(G.shield)st.push(['❄ 冰盾','','#9ff0ff']);if(G.reflect)st.push(['🪞 反射','','#bfe9ff']);if(G.poison>0)st.push(['☠ 中毒 剩',G.poison,'#d68bff']);if(G.bombQ>0||G.cur===10)st.push(['💣 炸彈','','#ff9a4a']);if(G.guts)st.push(['🌱 不死','','#7dff9b']);if(G.regen>0)st.push(['💚 回血 剩',G.regen,'#7dff9b']);
  if(G.L.goal==='rescue')st.unshift(['🐾 救援',G.rescued+'/'+G.L.pets,'#7dff9b']);if(G.L.limit)st.unshift(['🫧 剩',G.shotsLeft+' 發',G.shotsLeft<=5?'#ff5a6e':'#7fd0ff']);
  let x=16;const y=112;cx.font='900 20px "Zen Maru Gothic"';cx.textAlign='left';
  for(const [t,n,c] of st){const s=t+(n!==''?' '+n:'');const w=cx.measureText(s).width+20;cx.fillStyle='rgba(10,6,30,.75)';rr(x,y,w,32,16);cx.fill();cx.strokeStyle=c;cx.lineWidth=3;cx.stroke();cx.fillStyle='#fff';cx.fillText(s,x+10,y+23);x+=w+6}
@@ -1563,7 +1568,7 @@ $('bQuit').onclick=()=>{$('mPause').classList.remove('on');G=null;goMap()};
 $('bStart').onclick=()=>{Audio_.init();if(!SAVE.starters)openStarter();else goMap()};
 $('bReset').onclick=()=>{Audio_.init();$('mReset').classList.add('on')};
 $('bResetNo').onclick=()=>$('mReset').classList.remove('on');
-$('bResetYes').onclick=()=>{SAVE={stars:{},unlocked:0,gold:0,up:{},cleared:{},v2:1,tut:SAVE.tut,tutSkill:SAVE.tutSkill,gift5000:1};save();$('mReset').classList.remove('on');tip('存檔已重置');setTimeout(openStarter,400)};
+$('bResetYes').onclick=()=>{SAVE={stars:{},unlocked:0,gold:0,up:{},cleared:{},v2:1,tut:SAVE.tut,tutSkill:SAVE.tutSkill,gift5000:1,gift5000b:1};save();$('mReset').classList.remove('on');tip('存檔已重置');setTimeout(openStarter,400)};
 $('bHelp').onclick=()=>{Audio_.init();$('mHelp').classList.add('on')};
 $('bHelpOk').onclick=()=>$('mHelp').classList.remove('on');
 $('bMapBack').onclick=goTitle;$('bParty').onclick=()=>openParty();$('bUp').onclick=openUp;$('bUpOk').onclick=()=>{$('mUp').classList.remove('on');buildMap()};

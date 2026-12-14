@@ -148,7 +148,7 @@ function merge(a,b){const out={...b,...a};
  const va=J(a.snow_save,null),vb=J(b.snow_save,null);let v=!va?vb:!vb?va:((va.t||0)>=(vb.t||0)?va:vb);if(v&&done[v.id])v=null;out.snow_save=JSON.stringify(v);
  {const x=J(a.snow_shop,null),y=J(b.snow_shop,null),v=!x?y:!y?x:(((x.spent||0)>(y.spent||0))||((x.spent||0)===(y.spent||0)&&(x.lv||0)>=(y.lv||0))?x:y);if(v&&typeof v==='object')out.snow_shop=JSON.stringify(v);else delete out.snow_shop}
  {const x=J(a.bwh_save,null),y=J(b.bwh_save,null),sc=v=>v?[(+v.unlocked||0),Object.values(v.stars||{}).reduce((p,q)=>p+(+q||0),0),(+v.gold||0)]:[-1,0,0],ka=sc(x),kb=sc(y);
-  const v=!x?y:!y?x:(ka[0]!==kb[0]?(ka[0]>kb[0]?x:y):ka[1]!==kb[1]?(ka[1]>kb[1]?x:y):(ka[2]>=kb[2]?x:y));if(v){const o=v===x?y:x;if(o&&o.gift5000&&!v.gift5000){v.gift5000=1;v.gold=(+v.gold||0)+5000}/* 新手禮只算一次 */out.bwh_save=JSON.stringify(v)}else delete out.bwh_save}
+  const v=!x?y:!y?x:(ka[0]!==kb[0]?(ka[0]>kb[0]?x:y):ka[1]!==kb[1]?(ka[1]>kb[1]?x:y):(ka[2]>=kb[2]?x:y));if(v){const o=v===x?y:x;if(o)for(const gk of['gift5000','gift5000b'])if(o[gk]&&!v[gk]){v[gk]=1;v.gold=(+v.gold||0)+5000}/* 每份禮物只算一次 */out.bwh_save=JSON.stringify(v)}else delete out.bwh_save}
  return out}
 let ref=null,lastUp='',busy=false,cloudLast={},cloudOK=false;const syncEl=$('sync');
 /* ===== GitHub 版雲端：Firebase（匿名登入 + Firestore），依玩家名字存檔，換手機輸入同名字就接續 ===== */
