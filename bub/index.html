@@ -378,6 +378,7 @@ const LEVELS=[];
    energy:id>=5?(id>=60?2:1):0,
    goal:(!boss&&!elite&&id>=5&&[2,8,14].includes(i))?'rescue':(!boss&&!elite&&id>=10&&[5,11,17].includes(i))?'limit':null});
   const Lv=LEVELS[LEVELS.length-1];
+  if(boss)Lv.hp=Math.round(Lv.hp*Math.pow(1.1,1+Math.floor(w/2)));/* 大王血量 +10%，每 2 個世界再 +10%（複利） */
   if(w>=10){const k=i/(PER-1),on=m=>w===MECH[m]?2:w>MECH[m]?1:0,amt=(m,a,b)=>on(m)===2?Math.round(a+(b-a)*k):on(m)===1?Math.max(1,Math.round(a/2)):0;
    if(w===19){Lv.candy=3;Lv.fog=4;Lv.spore=1;Lv.volt=2;Lv.tbomb=1;Lv.wisp=2;Lv.void=1;Lv.flip=6}
    else{Lv.candy=amt('candy',4,9);Lv.fog=amt('fog',5,12);Lv.spore=amt('spore',1,3);Lv.volt=amt('volt',2,5);Lv.tbomb=amt('tbomb',1,3);Lv.wisp=amt('wisp',2,4);Lv.void=amt('void',1,3);
